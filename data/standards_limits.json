@@ -1,0 +1,59 @@
+{
+  "disclaimer": "Plain-language summaries written for teaching. All numbers are approximate. They are not quotations from any standard; always check the current edition of the standard before real engineering use.",
+  "topics": {
+    "voltage_variation": {
+      "standard": "IEEE 1159",
+      "source": "IEEE Std 1159, recommended practice for monitoring electric power quality. Summarised in my own words; approximate.",
+      "summary": "Events are grouped by how far the RMS voltage moves from nominal and for how long. Short dips are sags, short rises are swells, and near-zero voltage is an interruption.",
+      "limits": {
+        "sag_upper_pu": 0.9,
+        "sag_lower_pu": 0.1,
+        "swell_lower_pu": 1.1,
+        "swell_upper_pu": 1.8,
+        "interruption_upper_pu": 0.1,
+        "short_duration_window": "about half a cycle up to one minute",
+        "sustained_note": "If an under- or over-voltage lasts longer than about one minute it is treated as a sustained (long-duration) variation instead."
+      }
+    },
+    "harmonics": {
+      "standard": "IEEE 519",
+      "source": "IEEE Std 519, recommended practice for harmonic control in power systems. Summarised in my own words; approximate. Limits apply to voltage at the point of common coupling.",
+      "summary": "The allowed voltage distortion gets tighter as the system voltage goes up. There is a limit for the total (THD) and a smaller limit for any single harmonic.",
+      "limits_by_bus_voltage": [
+        {"bus": "up to 1 kV", "max_kv": 1.0, "individual_percent": 5.0, "thd_percent": 8.0},
+        {"bus": "1 kV to 69 kV", "max_kv": 69.0, "individual_percent": 3.0, "thd_percent": 5.0},
+        {"bus": "69 kV to 161 kV", "max_kv": 161.0, "individual_percent": 1.5, "thd_percent": 2.5},
+        {"bus": "above 161 kV", "max_kv": 100000.0, "individual_percent": 1.0, "thd_percent": 1.5}
+      ]
+    },
+    "flicker": {
+      "standard": "IEEE 1159 (with IEEE 1453 for flicker measurement)",
+      "source": "IEEE Std 1159 and IEEE Std 1453. Summarised in my own words; approximate.",
+      "summary": "Voltage fluctuation is a repeated change of the RMS envelope, typically a few tenths of a percent up to several percent, at rates below about 25 Hz. People notice lamp flicker most around 8 to 10 Hz.",
+      "limits": {
+        "fluctuation_range_percent": "about 0.1 to 7",
+        "modulation_rate_hz": "below about 25",
+        "short_term_severity_note": "Flicker severity Pst of about 1.0 is the usual planning level where most people start to find flicker annoying."
+      }
+    },
+    "transients": {
+      "standard": "IEEE 1159",
+      "source": "IEEE Std 1159. Summarised in my own words; approximate.",
+      "summary": "Transients are described by their shape rather than a single limit: impulsive (one polarity, very fast) or oscillatory (ringing). Oscillatory transients from capacitor switching often ring at a few hundred hertz to a few kilohertz and die out within a cycle or so.",
+      "limits": {
+        "oscillatory_frequency_note": "low frequency below about 5 kHz, medium 5 to 500 kHz, high above 500 kHz",
+        "protection_note": "Surge protective devices are chosen by the expected peak voltage and energy, not by a single pu limit."
+      }
+    },
+    "notching": {
+      "standard": "IEEE 519",
+      "source": "IEEE Std 519 (low-voltage notch guidance). Summarised in my own words; approximate.",
+      "summary": "Converters cause short, repeating notches in the voltage during commutation. The depth of the notch, as a share of the nominal peak, is the simplest thing to check.",
+      "limits": {
+        "notch_depth_percent_special_applications": 10,
+        "notch_depth_percent_general_system": 20,
+        "notch_depth_percent_dedicated_system": 50
+      }
+    }
+  }
+}
