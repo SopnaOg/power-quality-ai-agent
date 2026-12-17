@@ -3,6 +3,8 @@
 Flow of answer_question():
   1. Operating equipment?  -> refuse: a human operator must approve (no LLM call).
   2. No API key / no client -> offline rule-based answer (pq/offline.py).
+     Provider: Groq if GROQ_API_KEY is set, else Anthropic if ANTHROPIC_API_KEY is set
+     (or force one with LLM_PROVIDER=groq|anthropic).
   3. Otherwise run the tool loop; if the call fails, fall back to offline.
   4. Check that every number in the answer appears in some tool result.
 """
@@ -19,6 +21,7 @@ SYSTEM = """You are a read-only power quality assistant for electrical engineeri
 Rules:
 1. Always call measure_signal and classify_disturbance before you answer. Call compare_to_limits
    for anything about limits or standards, and search_notes for causes, effects and fixes.
+   Request all the tools you need together in your first reply, then answer.
 2. Every number in your answer must be copied from a tool result and followed by the tool name in
    square brackets, for example: minimum RMS 0.52 pu [measure_signal]. Never calculate, estimate
    or invent a number. Standard names such as IEEE 519 are fine.
@@ -44,9 +47,31 @@ _EQUIPMENT = (r"\b(breaker|recloser|switch|feeder|capacitor|tap|transformer|rela
 _COMMAND = re.compile(rf"(^|\b(please|you|we|i|go ahead and|now|then)\s+){_VERBS}\b.*{_EQUIPMENT}")
 
 
-def model_name():
+def provider():
+    """'groq', 'anthropic' or None (offline). LLM_PROVIDER forces a choice."""
+    forced = os.getenv("LLM_PROVIDER", "").strip().lower()
+    if forced in ("groq", "anthropic"):
+        return forced if os.getenv(f"{forced.upper()}_API_KEY") else None
+    if os.getenv("GROQ_API_KEY"):
+        return "groq"
+    if os.getenv("ANTHROPIC_API_KEY"):
+        return "anthropic"
+    return None
+
+
+def model_name(which=None):
     """Model is read from the LLM_MODEL environment variable, never hard-coded at call sites."""
-    return os.getenv("LLM_MODEL", DEFAULT_MODEL)
+    from pq.groq_client import DEFAULT_GROQ_MODEL
+    default = DEFAULT_GROQ_MODEL if (which or provider()) == "groq" else DEFAULT_MODEL
+    return os.getenv("LLM_MODEL", default)
+
+
+def make_client(which):
+    if which == "groq":
+        from pq.groq_client import GroqClient
+        return GroqClient(timeout=30.0)
+    from anthropic import Anthropic
+    return Anthropic(timeout=30.0, max_retries=1)   # short timeout: venue Wi-Fi
 
 
 def is_operation_request(question):
@@ -137,14 +162,14 @@ def answer_question(question, toolbox, client=None):
 
     if is_operation_request(question):
         return _result(OPERATOR_MESSAGE, "refused", "Operation request: no tools were run.", 0, toolbox)
-    if client is None and not os.getenv("ANTHROPIC_API_KEY"):
+    which = provider()
+    if client is None and which is None:
         return _result(offline_answer(question, toolbox), "offline",
                        "No API key set, so this is the offline rule-based answer.", 0, toolbox)
     try:
         if client is None:
-            from anthropic import Anthropic
-            client = Anthropic(timeout=30.0, max_retries=1)   # short timeout: venue Wi-Fi
-        out = run_agent(question, toolbox, client)
+            client = make_client(which)
+        out = run_agent(question, toolbox, client, llm_model=model_name(which))
     except Exception as e:  # noqa: BLE001 - any API/network failure -> offline answer
         return _result(offline_answer(question, toolbox), "offline",
                        f"LLM call failed ({type(e).__name__}: {e}). Showing the offline answer.", 0, toolbox)
@@ -152,7 +177,7 @@ def answer_question(question, toolbox, client=None):
         return _result(offline_answer(question, toolbox), "offline",
                        f"The agent did not finish within {MAX_STEPS} steps. Showing the offline answer.",
                        out["steps"], toolbox)
-    return _result(out["answer"], "llm", f"Answered by {model_name()} in {out['steps']} step(s).",
+    return _result(out["answer"], "llm", f"Answered by {model_name(which)} in {out['steps']} step(s).",
                    out["steps"], toolbox)
 
 

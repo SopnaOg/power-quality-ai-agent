@@ -74,7 +74,17 @@ export LLM_MODEL="claude-sonnet-5-5"   # optional
 streamlit run app.py
 ```
 
-The key is read only from the environment. It is never stored in the code.
+### API key: Groq or Anthropic (optional)
+Copy `.env.example` to `.env` and fill in **one** key. `.env` is git-ignored.
+
+| Set in `.env` | Provider used | Default model |
+|---|---|---|
+| `GROQ_API_KEY=...` | Groq (OpenAI-style API, no extra package) | `openai/gpt-oss-120b` |
+| `ANTHROPIC_API_KEY=...` | Anthropic | `claude-sonnet-5-5` |
+| nothing | offline rule-based answer | none |
+
+If both keys are set, Groq wins; force one with `LLM_PROVIDER=anthropic`. `LLM_MODEL` picks the model.
+A key set in the terminal overrides `.env`. Keys are never stored in the code or shown in errors.
 If `models/` is missing or was made by a different scikit-learn version, the app retrains
 by itself on the first start (about 10-15 s). After that it loads the saved files.
 

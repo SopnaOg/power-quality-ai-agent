@@ -9,6 +9,7 @@ venv/
 # Secrets
 .env
 .env.*
+!.env.example
 
 # Generated on first run (retrained automatically; pickles are not shared)
 models/

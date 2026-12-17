@@ -9,11 +9,13 @@ The sidebar builds a simulated signal. Four tabs:
 import numpy as np
 import streamlit as st
 
+from pq.env import load_dotenv
 from pq.model import load_or_train
 from pq.signals import CLASSES, make_signal
 from ui_tabs import render_agent, render_model_quality, render_simulate, render_upload
 
 st.set_page_config(page_title="Grid PQ Assistant", layout="wide")
+load_dotenv()   # GROQ_API_KEY / ANTHROPIC_API_KEY from .env, if present
 st.title("Smart Grid Power Quality Assistant")
 
 
